@@ -40,6 +40,7 @@ OWN_HEADERS = frozenset(
     for name in (
         "From",
         "To",
+        "Cc",
         "Subject",
         "Date",
         "Message-ID",
@@ -139,7 +140,7 @@ class Attachment:
 
 @dataclasses.dataclass(frozen=True)
 class Mail:
-    """One mail to one addressee.
+    """One mail to one addressee, and to those in cc (the Cc header; they see each other).
 
     html is optional: without it the mail is only text (and can have no images). tag is
     for the mail server, to find mails of one kind (Postal's X-Postal-Tag). headers are
@@ -154,8 +155,10 @@ class Mail:
     images: tuple = ()  # InlineImage
     headers: tuple = ()  # (name, value) pairs; a dict is accepted
     attachments: tuple = ()  # Attachment
+    cc: tuple = ()  # addresses, "Name <address>" or "address"; a list is accepted
 
     def __post_init__(self):
+        object.__setattr__(self, "cc", tuple(str(address) for address in self.cc))
         object.__setattr__(self, "images", tuple(self.images))
         object.__setattr__(self, "attachments", tuple(self.attachments))
         headers = self.headers.items() if hasattr(self.headers, "items") else self.headers
@@ -185,6 +188,7 @@ class Mail:
             for image in self.images
         ]
         values["headers"] = dict(self.headers)
+        values["cc"] = list(self.cc)
         values["attachments"] = [
             dict(
                 filename=attachment.filename,
@@ -225,6 +229,8 @@ def build_message(sender, mail):
     message = email.message.EmailMessage(policy=email.policy.SMTP)
     message["From"] = sender
     message["To"] = mail.to
+    if mail.cc:
+        message["Cc"] = ", ".join(mail.cc)
     message["Subject"] = mail.subject
     message["Date"] = email.utils.format_datetime(
         datetime.datetime.now(datetime.timezone.utc)

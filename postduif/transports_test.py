@@ -67,6 +67,15 @@ async def test_postal_sends_through_the_api():
     assert sent["message"]["X-Postal-Tag"] == "order"
 
 
+async def test_postal_sends_to_the_cc_too():
+    transport, mock = postal()
+    mail = Mail("ann@example.org", "Hi", "text", cc=["Bob <bob@example.org>"])
+    await deliver(transport, mail)
+    [sent] = mock.sent
+    assert sent["rcpt_to"] == ["ann@example.org", "bob@example.org"]
+    assert sent["message"]["Cc"] == "Bob <bob@example.org>"
+
+
 def test_postal_repr_without_the_api_key():
     transport, _ = postal()
     assert repr(transport) == "PostalTransport('https://postal.example.org')"
@@ -186,6 +195,7 @@ async def test_outbox(tmp_path):
         ],
         "headers": {},
         "attachments": [],
+        "cc": [],
         "message_id": second,
         "sent_at": None,
     }

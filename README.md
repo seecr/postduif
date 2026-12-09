@@ -60,6 +60,13 @@ await mailer.send(to="ann@example.org", subject="Your invoice", text="...",
                   attachments=[invoice])
 ```
 
+More addressees go in the `Cc` header, and get the mail too:
+
+```python
+await mailer.send(to="ann@example.org", cc=["Bob <bob@example.org>"], subject="Re: ...",
+                  text="...")
+```
+
 `send` takes keywords only, so the fields can come from a dict: `send(**fields)`.
 `mailer.send_in_background(...)` takes the same and sends without making the caller wait and returns the asyncio
 task. At shutdown, `await mailer.aclose()` waits for mails that are still going.

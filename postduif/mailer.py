@@ -21,13 +21,15 @@
     mailer.link("/orders/12", token="abc")    # https://example.org/orders/12?token=abc
     await mailer.aclose()                     # at shutdown: waits for mails still going
 
+send(cc=[...]) sends it to more addressees too, in the Cc header.
+
 What goes wrong is logged (logger "postduif") and returned in the SendResult. A temporary
 failure is tried again after retry_delays (2 and 10 seconds); a refusal is not. The
 message_id is what to look for at the mail server when someone says a mail never arrived.
 
 Mail off is a Mailer too, with a NullTransport: `mailer.enabled` is false, and every send
 logs that the mail was not sent. With redirect_to, every mail goes to that address
-instead, with the real addressee in the subject.
+instead (and to no cc), with the real addressees in the subject.
 """
 
 import asyncio
@@ -170,6 +172,7 @@ class Mailer:
         to,
         subject,
         text,
+        cc=(),
         html="",
         reply_to="",
         tag="",
@@ -182,6 +185,7 @@ class Mailer:
         Mail (images without html) are a mistake in the app: ValueError."""
         mail = Mail(
             to=to,
+            cc=cc,
             subject=subject,
             text=text,
             html=html,
@@ -195,12 +199,16 @@ class Mailer:
 
     async def _send(self, mail):
         if self.redirect_to:
+            addressees = ", ".join((mail.to, *mail.cc))
             mail = dataclasses.replace(
                 mail,
                 to=self.redirect_to,
-                subject=self.redirect_subject.format(to=mail.to, subject=mail.subject),
+                cc=(),
+                subject=self.redirect_subject.format(to=addressees, subject=mail.subject),
             )
         what = f"Mail '{mail.subject}' ({mail.tag}) to {mail.to}"
+        if mail.cc:
+            what += f" (cc {', '.join(mail.cc)})"
         if not self.enabled:
             logger.info(f"{what} not sent: mail is off")
             return SendResult(False, to=mail.to, error="mail is off")

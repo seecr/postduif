@@ -195,6 +195,28 @@ async def test_redirect_to():
     assert result.to == "test@example.org"
 
 
+async def test_send_with_cc():
+    mailer = FakeMailer()
+    await mailer.send(
+        to="ann@example.org", cc=["bob@example.org"], subject="Hi", text="t"
+    )
+    [mail] = mailer.mails
+    assert (mail.to, mail.cc) == ("ann@example.org", ("bob@example.org",))
+
+
+async def test_redirect_to_drops_the_cc():
+    mailer = FakeMailer(redirect_to="test@example.org")
+    await mailer.send(
+        to="ann@example.org", cc=["bob@example.org"], subject="Your order", text="text"
+    )
+    [mail] = mailer.mails
+    assert (mail.to, mail.cc, mail.subject) == (
+        "test@example.org",
+        (),
+        "[test, for ann@example.org, bob@example.org] Your order",
+    )
+
+
 async def test_redirect_subject():
     mailer = FakeMailer(
         redirect_to="test@example.org", redirect_subject="[test, voor {to}] {subject}"

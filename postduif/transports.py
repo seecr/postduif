@@ -88,7 +88,7 @@ class PostalTransport(Transport):
     async def deliver(self, sender, mail, message):
         payload = {
             "mail_from": email.utils.parseaddr(sender)[1],
-            "rcpt_to": [mail.to],
+            "rcpt_to": [email.utils.parseaddr(a)[1] or a for a in (mail.to, *mail.cc)],
             "data": base64.b64encode(message.as_bytes()).decode(),
             "bounce": False,
         }

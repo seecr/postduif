@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `cc`: more addressees of one mail. `Mail.cc` and `send(..., cc=[...])` (addresses, with or
+  without a name); `build_message` puts them in the `Cc` header (which `headers` may not
+  set), `PostalTransport` sends to them too (`rcpt_to`). With `redirect_to` the cc is
+  dropped and the subject names all addressees. `as_dict` has `cc`.
+
 ## 0.3.0 (2026-11-19)
 
 > Attachments: files that come with a mail, a PDF say. Nothing changes for mails without them,

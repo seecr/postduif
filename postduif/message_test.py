@@ -65,6 +65,25 @@ def test_without_reply_to_and_tag():
     assert "X-Postal-Tag" not in message
 
 
+def test_cc():
+    mail = Mail(
+        "ann@example.org",
+        "Hello",
+        "text",
+        cc=["Bob <bob@example.org>", "carol@example.org"],
+    )
+    assert mail.cc == ("Bob <bob@example.org>", "carol@example.org")
+    message = parse(build_message(SENDER, mail))
+    assert message["To"] == "ann@example.org"
+    assert message["Cc"] == "Bob <bob@example.org>, carol@example.org"
+    assert "Cc" not in parse(build_message(SENDER, Mail("ann@example.org", "Hi", "t")))
+
+
+def test_cc_cannot_be_an_extra_header():
+    with pytest.raises(ValueError):
+        Mail("ann@example.org", "Hi", "t", headers={"Cc": "eve@example.org"})
+
+
 def test_text_only():
     message = parse(build_message(SENDER, Mail("ann@example.org", "Hello", "just text")))
     assert message.get_content_type() == "text/plain"
@@ -217,6 +236,7 @@ def test_as_dict():
         ],
         "headers": {"Auto-Submitted": "auto-generated"},
         "attachments": [],
+        "cc": [],
     }
 
 
@@ -231,6 +251,7 @@ def test_from_dict_is_the_inverse_of_as_dict():
         images=[LOGO],
         headers={"Auto-Submitted": "auto-generated"},
         attachments=[PDF],
+        cc=["bob@example.org"],
     )
     assert Mail.from_dict(mail.as_dict()) == mail
     assert mail.as_dict()["attachments"] == [
