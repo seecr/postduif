@@ -26,6 +26,21 @@ from .testing import FakeMailer
 
 SENDER = "Shop <shop@example.org>"
 
+# made with gpg, passphrase "geheim": a key that cannot sign unattended
+LOCKED_KEY = """\
+-----BEGIN PGP PRIVATE KEY BLOCK-----
+
+lIYEaxp+kRYJKwYBBAHaRw8BAQdArunjDN7hjQ7vgnllFPf47A3iJ8N6Xf9ydFfw
+ZruXiML+BwMCTvo8JWYaLHz/4hXUdkGKkXIuznDeeFhMnvJlt9NTUyZx62ajmole
+WIviu3niAcVgomQ2T6ev5i6fKMVaanN9umafE8RFqn/oABx3LN6BtbQbTG9ja2Vk
+IDxsb2NrZWRAZXhhbXBsZS5vcmc+iJAEExYKADgWIQSXP/OXxxlvksaX0ml9J7ga
+GjpXsgUCaxp+kQIbAwULCQgHAgYVCgkICwIEFgIDAQIeAQIXgAAKCRB9J7gaGjpX
+srWZAP9E7sWr4X+L4eSJaUyxfJkHb0yPrgpDqd2ExUddNUe8RAD+Mglbs6pl8QTB
+KUEfqb8tnv/0EYlyu6MTucf/lSiKWAI=
+=8Lb7
+-----END PGP PRIVATE KEY BLOCK-----
+"""
+
 
 @pytest.fixture(scope="module")
 def key():
@@ -142,6 +157,8 @@ def test_keys_that_cannot_sign(key):
         PgpSigner.from_armored("-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nnonsense\n")
     with pytest.raises(PgpError, match="not an OpenPGP key"):
         PgpSigner.from_armored("")
+    with pytest.raises(PgpError, match="encrypted.*Remove the passphrase"):
+        PgpSigner.from_armored(LOCKED_KEY)
 
 
 async def test_a_mailer_signs_every_mail(signer, key):
