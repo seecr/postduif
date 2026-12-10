@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-10)
+
+> Cc: a mail to more addressees at once, who see each other. Nothing changes for mails without
+> them, except that `Mail.as_dict()` (and so `OutboxTransport.mails()`) has a `cc` key.
 
 ### Added
 
