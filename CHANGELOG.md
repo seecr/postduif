@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (2026-12-10)
+
+> Signing with OpenPGP, optional: nothing changes for a Mailer without a signer, and the
+> extra `pgp` (pysequoia) is only needed for it.
 
 ### Added
 
