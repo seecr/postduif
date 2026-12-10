@@ -33,10 +33,17 @@ dependencies = [
 ]
 dynamic = ["version"]
 
+[project.optional-dependencies]
+# signing mail with OpenPGP (postduif.pgp)
+pgp = [
+    "pysequoia >= 0.1.36, < 0.2",
+]
+
 # for development only, not published (PEP 735): pip install -e . --group dev (pip >= 25.1)
 [dependency-groups]
 test = [
     "pytest >= 9.2.0, < 10",
+    "pysequoia >= 0.1.36, < 0.2",
     "pytest-asyncio >= 1.4.1, < 2",
 ]
 lint = [

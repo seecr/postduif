@@ -77,6 +77,27 @@ Links in a mail come from the configured `base_url`, never from a request:
 mailer.link("/password-reset", token="a1b2")   # https://example.org/password-reset?token=a1b2
 ```
 
+## Signing mail (OpenPGP)
+
+With a key, every mail of a Mailer is signed: PGP/MIME (RFC 3156), with an `Autocrypt`
+header that carries the public key, so mail programs can check the signature without
+looking for the key. It needs the extra `pgp` (pysequoia, the Python binding of
+Sequoia-PGP; no gpg program, no keyring): `pip install postduif[pgp]`.
+
+```python
+from postduif import Mailer, PgpSigner
+
+signer = PgpSigner.from_armored(key_text)      # armored secret key, without a passphrase
+mailer = Mailer.from_file("config.d/mail.json", signer=signer)
+signer.public_key                              # armored, to publish (e.g. Web Key Directory)
+```
+
+The key must be for the sender's address (one of its user IDs), else `Mailer` raises
+`ValueError`; a key that cannot sign (only the public key, a passphrase on it) raises
+`PgpError` (a `ValueError`) with the reason. The headers (From, To, Subject, ...) stay
+outside the signature, as in any PGP/MIME mail. A mail server must not change a signed
+mail (no link tracking, no footer), or the signature breaks.
+
 ## Configuration
 
 `Mailer.from_file(path)` reads a JSON file. Without the file, or with a file that is not

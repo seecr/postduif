@@ -71,7 +71,9 @@ class Mailer:
 
     base_url: where the site is, for link(). redirect_to: send every mail there instead;
     redirect_subject says how the subject shows the real addressee. retry_delays: seconds
-    before each next attempt after a temporary failure."""
+    before each next attempt after a temporary failure. signer: a
+    postduif.pgp.PgpSigner, to sign every mail (PGP/MIME, with an Autocrypt header); its
+    key must be for the sender's address."""
 
     def __init__(
         self,
@@ -82,6 +84,7 @@ class Mailer:
         redirect_to="",
         redirect_subject=REDIRECT_SUBJECT,
         retry_delays=RETRY_DELAYS,
+        signer=None,
     ):
         if not isinstance(transport, NullTransport) and "@" not in sender:
             raise ValueError("a Mailer that sends needs a sender address")
@@ -91,6 +94,9 @@ class Mailer:
         self.redirect_to = redirect_to
         self.redirect_subject = redirect_subject
         self.retry_delays = tuple(retry_delays)
+        if signer is not None and not signer.has_address(sender):
+            raise ValueError(f"the key {signer.fingerprint} is not for {sender}")
+        self.signer = signer  # a postduif.pgp.PgpSigner: every mail signed (PGP/MIME)
         # the tasks of send_in_background, so they are not garbage collected while running
         self._pending = set()
 
@@ -213,7 +219,7 @@ class Mailer:
             logger.info(f"{what} not sent: mail is off")
             return SendResult(False, to=mail.to, error="mail is off")
         try:
-            message = build_message(self.sender, mail)
+            message = build_message(self.sender, mail, self.signer)
         except ValueError as e:
             logger.error(f"{what} not sent: {e}")
             return SendResult(False, to=mail.to, error=str(e))

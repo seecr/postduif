@@ -29,10 +29,12 @@ import base64
 import dataclasses
 import datetime
 import email.message
+import email.parser
 import email.policy
 import email.utils
 import mimetypes
 import pathlib
+import uuid
 
 # headers build_message sets itself; Mail.headers may not set them too
 OWN_HEADERS = frozenset(
@@ -46,6 +48,7 @@ OWN_HEADERS = frozenset(
         "Message-ID",
         "Reply-To",
         "X-Postal-Tag",
+        "Autocrypt",
         "MIME-Version",
         "Content-Type",
         "Content-Transfer-Encoding",
@@ -216,13 +219,16 @@ class Mail:
         return cls(**values)
 
 
-def build_message(sender, mail):
+def build_message(sender, mail, signer=None):
     """The MIME message of a mail.
 
     Text only: text/plain. With HTML: multipart/alternative with the text and the HTML,
     and the HTML with its images in a multipart/related. With attachments, that is the
     first part of a multipart/mixed, the attachments the next. The Message-ID is on the
     domain of the sender; the Date is in UTC, whatever the time zone of the server.
+
+    With a signer (postduif.pgp.PgpSigner) it is signed: multipart/signed (PGP/MIME)
+    around all that, and an Autocrypt header with the public key.
 
     Raises ValueError for a header that cannot be one (a line break in the subject, say),
     so a value from a visitor cannot add headers of its own."""
@@ -265,7 +271,43 @@ def build_message(sender, mail):
             subtype=subtype,
             filename=attachment.filename,
         )
+    if signer is not None:
+        _sign(message, sender, signer)
     return message
+
+
+# the headers of the body, which go into the signed part
+_BODY_HEADERS = ("Content-Type", "Content-Transfer-Encoding", "Content-Disposition")
+
+
+def _sign(message, sender, signer):
+    """Makes message multipart/signed (RFC 3156): its body becomes the first part,
+    signed as it is sent (with CRLF); the signature the second part."""
+    body = email.message.MIMEPart(policy=email.policy.SMTP)
+    for name in _BODY_HEADERS:
+        if (value := message[name]) is not None:
+            body[name] = value
+            del message[name]
+    body.set_payload(message.get_payload())
+    # what is signed must be what goes out, to the byte; the email package may fold a
+    # header of a part it made itself otherwise inside another message, but writes a
+    # parsed part back as it was: so the part that goes out is parsed from these bytes
+    signed = body.as_bytes()
+    body = email.parser.BytesParser(
+        _class=email.message.MIMEPart, policy=email.policy.SMTP
+    ).parsebytes(signed)
+    signature, micalg = signer.sign(signed)
+    signature_part = email.message.MIMEPart(policy=email.policy.SMTP)
+    signature_part["Content-Type"] = 'application/pgp-signature; name="signature.asc"'
+    signature_part["Content-Description"] = "OpenPGP digital signature"
+    signature_part["Content-Disposition"] = 'attachment; filename="signature.asc"'
+    signature_part.set_payload(signature.decode("ascii"))
+    message.set_payload([body, signature_part])
+    message["Content-Type"] = "multipart/signed"
+    message.set_param("protocol", "application/pgp-signature")
+    message.set_param("micalg", micalg)
+    message.set_boundary(f"signed-{uuid.uuid4().hex}")
+    message["Autocrypt"] = signer.autocrypt(sender)
 
 
 def html_with_images(html, images):

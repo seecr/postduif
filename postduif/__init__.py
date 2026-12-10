@@ -16,6 +16,7 @@
 from .config import MailConfig, MailConfigError
 from .mailer import Mailer, SendResult, make_mailer
 from .message import Attachment, InlineImage, Mail, build_message, html_with_images
+from .pgp import PgpError, PgpSigner
 from .transports import (
     MailError,
     NullTransport,
@@ -34,6 +35,8 @@ __all__ = [
     "Mailer",
     "NullTransport",
     "OutboxTransport",
+    "PgpError",
+    "PgpSigner",
     "PostalTransport",
     "SendResult",
     "Transport",

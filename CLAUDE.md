@@ -32,7 +32,11 @@ messages, log lines, README. Nothing Seecr-specific in code, examples or tests (
 - `postduif/config.py`: `MailConfig`, `MailConfigError`.
 - `postduif/transports.py`: `Transport` (`async deliver(sender, mail, message) -> message_id`,
   raising `MailError`), `PostalTransport`, `OutboxTransport`, `NullTransport`.
-- `postduif/mailer.py`: `Mailer` (retries, redirect, log, `SendResult`), `make_mailer`.
+- `postduif/mailer.py`: `Mailer` (retries, redirect, log, `SendResult`, `signer`),
+  `make_mailer`.
+- `postduif/pgp.py`: `PgpSigner`, `PgpError`: signing with OpenPGP (PGP/MIME, Autocrypt
+  header) through pysequoia, the optional extra `pgp`; `message._sign` makes the
+  multipart/signed (what is signed is parsed back, so it goes out to the byte).
 - `postduif/testing.py`: `FakeMailer`, `RecordingTransport`, `PostalMock`.
 
 ## Conventions

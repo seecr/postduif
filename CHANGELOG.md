@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Signing with OpenPGP: `Mailer(..., signer=PgpSigner.from_armored(key))` signs every mail
+  (PGP/MIME, RFC 3156: multipart/signed around the body, a detached signature) and adds an
+  `Autocrypt` header with the public key. `postduif.pgp`: `PgpSigner` (`fingerprint`,
+  `addresses`, `public_key`), `PgpError`; `build_message(sender, mail, signer=None)`. Needs
+  the extra `pgp` (pysequoia): `pip install postduif[pgp]`. A key that is not for the
+  sender's address is refused (`ValueError`).
+
 ## 0.4.0 (2026-12-10)
 
 > Cc: a mail to more addressees at once, who see each other. Nothing changes for mails without
