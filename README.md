@@ -165,6 +165,12 @@ await mailer.send(to="ann@example.org", subject="Hello", text="text")
 [_, sent] = postal.sent                                # rcpt_to, message, ...
 ```
 
+## Versions and changes
+
+Every release is described in the
+[changelog](https://github.com/seecr/postduif/blob/main/CHANGELOG.md): what was added, and what
+changed in a way that asks something of your app.
+
 ## Development
 
 ```sh
