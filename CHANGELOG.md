@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.1 (2026-12-14)
+
+> Only the package description: nothing changes in the code.
+
+### Added
+
+- The README, and so the description on PyPI, links the changelog.
+
 ## 0.5.0 (2026-12-10)
 
 > Signing with OpenPGP, optional: nothing changes for a Mailer without a signer, and the
