@@ -336,3 +336,21 @@ def test_attachment_bad_filename(filename):
 def test_attachment_bad_content_type():
     with pytest.raises(ValueError, match="content_type"):
         Attachment(filename="a.pdf", content_type="pdf", data=b"")
+
+
+def test_more_addressees_in_to():
+    mail = Mail(["Ann <ann@example.org>", "bob@example.org"], "Hello", "text")
+    assert mail.to == mail.to_addresses == ("Ann <ann@example.org>", "bob@example.org")
+    message = parse(build_message(SENDER, mail))
+    assert message["To"] == "Ann <ann@example.org>, bob@example.org"
+    assert mail.as_dict()["to"] == ["Ann <ann@example.org>", "bob@example.org"]
+    assert Mail.from_dict(mail.as_dict()) == mail
+
+
+def test_one_addressee_is_a_str():
+    for to in ("ann@example.org", ["ann@example.org"]):
+        mail = Mail(to, "Hello", "text")
+        assert mail.to == "ann@example.org"
+        assert mail.to_addresses == ("ann@example.org",)
+    with pytest.raises(ValueError):
+        Mail([], "Hello", "text")

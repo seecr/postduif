@@ -21,7 +21,8 @@
     mailer.link("/orders/12", token="abc")    # https://example.org/orders/12?token=abc
     await mailer.aclose()                     # at shutdown: waits for mails still going
 
-send(cc=[...]) sends it to more addressees too, in the Cc header.
+to is an address or a list of them. send(cc=[...]) sends it to more addressees too, in the
+Cc header.
 
 What goes wrong is logged (logger "postduif") and returned in the SendResult. A temporary
 failure is tried again after retry_delays (2 and 10 seconds); a refusal is not. The
@@ -52,7 +53,8 @@ REDIRECT_SUBJECT = "[test, for {to}] {subject}"
 class SendResult:
     """What became of a mail. True when it was sent.
 
-    to: where it went (the redirect_to address, when there is one). message_id: the id the
+    to: where it went (the redirect_to address, when there is one; more addresses with
+    ", " between them). message_id: the id the
     transport gave it. error: why it was not sent, for the log. attempts: how often it was
     tried (0 when it was never tried: mail is off, or the message could not be made)."""
 
@@ -205,24 +207,25 @@ class Mailer:
 
     async def _send(self, mail):
         if self.redirect_to:
-            addressees = ", ".join((mail.to, *mail.cc))
+            addressees = ", ".join((*mail.to_addresses, *mail.cc))
             mail = dataclasses.replace(
                 mail,
                 to=self.redirect_to,
                 cc=(),
                 subject=self.redirect_subject.format(to=addressees, subject=mail.subject),
             )
-        what = f"Mail '{mail.subject}' ({mail.tag}) to {mail.to}"
+        to = ", ".join(mail.to_addresses)
+        what = f"Mail '{mail.subject}' ({mail.tag}) to {to}"
         if mail.cc:
             what += f" (cc {', '.join(mail.cc)})"
         if not self.enabled:
             logger.info(f"{what} not sent: mail is off")
-            return SendResult(False, to=mail.to, error="mail is off")
+            return SendResult(False, to=to, error="mail is off")
         try:
             message = build_message(self.sender, mail, self.signer)
         except ValueError as e:
             logger.error(f"{what} not sent: {e}")
-            return SendResult(False, to=mail.to, error=str(e))
+            return SendResult(False, to=to, error=str(e))
         attempts = 1 + len(self.retry_delays)
         for attempt in range(1, attempts + 1):
             try:
@@ -231,10 +234,10 @@ class Mailer:
             except MailError as e:
                 if not e.temporary:
                     logger.error(f"{what} not sent: {e}")
-                    return SendResult(False, to=mail.to, error=str(e), attempts=attempt)
+                    return SendResult(False, to=to, error=str(e), attempts=attempt)
                 if attempt == attempts:
                     logger.error(f"{what} not sent after {attempts} attempts: {e}")
-                    return SendResult(False, to=mail.to, error=str(e), attempts=attempt)
+                    return SendResult(False, to=to, error=str(e), attempts=attempt)
                 delay = self.retry_delays[attempt - 1]
                 logger.warning(
                     f"{what}: attempt {attempt} failed ({e}); again in {delay} s"
@@ -243,9 +246,9 @@ class Mailer:
             except Exception as e:
                 logger.exception(f"{what} not sent")
                 error = f"{type(e).__name__}: {e}"
-                return SendResult(False, to=mail.to, error=error, attempts=attempt)
+                return SendResult(False, to=to, error=error, attempts=attempt)
         logger.info(f"{what} sent, message_id {message_id}")
-        return SendResult(True, to=mail.to, message_id=message_id, attempts=attempt)
+        return SendResult(True, to=to, message_id=message_id, attempts=attempt)
 
     def send_in_background(self, **fields):
         """Sends it (the fields of send) without making the caller wait (or fail);

@@ -446,3 +446,16 @@ async def test_send_an_attachment_through_postal():
         "invoice.pdf",
         b"%PDF-1",
     )
+
+
+async def test_send_to_more_addressees():
+    mailer = FakeMailer()
+    result = await mailer.send(
+        to=["ann@example.org", "bob@example.org"], subject="Hi", text="t"
+    )
+    assert result.sent and result.to == "ann@example.org, bob@example.org"
+    mailer = FakeMailer(redirect_to="test@example.org")
+    await mailer.send(to=["ann@example.org", "bob@example.org"], subject="Hi", text="t")
+    [mail] = mailer.mails
+    assert mail.to == "test@example.org"
+    assert mail.subject == "[test, for ann@example.org, bob@example.org] Hi"

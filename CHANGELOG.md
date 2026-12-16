@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0 (2026-12-16)
+
+> More than one addressee in To. Nothing changes for a mail to one address.
+
+### Added
+
+- `to` can be a list of addresses: `send(to=["Ann <ann@example.org>", "bob@example.org"], ...)`.
+  They are all in the `To` header and `PostalTransport` sends to each of them. `Mail.to` is
+  then a tuple (a list of one: that address, a str as before), `Mail.to_addresses` always a
+  tuple; `as_dict` has a list. `SendResult.to` has them with `, ` between.
+
 ## 0.5.1 (2026-12-14)
 
 > Only the package description: nothing changes in the code.

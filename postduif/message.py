@@ -143,13 +143,17 @@ class Attachment:
 
 @dataclasses.dataclass(frozen=True)
 class Mail:
-    """One mail to one addressee, and to those in cc (the Cc header; they see each other).
+    """One mail, to one addressee or more, and to those in cc (the Cc header); they all
+    see each other.
+
+    to: an address ("Name <address>" or "address"), or a list of them; a list of one
+    becomes that address, of more a tuple. to_addresses is always a tuple.
 
     html is optional: without it the mail is only text (and can have no images). tag is
     for the mail server, to find mails of one kind (Postal's X-Postal-Tag). headers are
     extra headers, e.g. {"Auto-Submitted": "auto-generated"} or a List-Unsubscribe."""
 
-    to: str
+    to: str | tuple
     subject: str
     text: str
     html: str = ""
@@ -161,6 +165,11 @@ class Mail:
     cc: tuple = ()  # addresses, "Name <address>" or "address"; a list is accepted
 
     def __post_init__(self):
+        if isinstance(self.to, (list, tuple)):
+            to = tuple(str(address) for address in self.to)
+            if not to:
+                raise ValueError("to: at least one address")
+            object.__setattr__(self, "to", to[0] if len(to) == 1 else to)
         object.__setattr__(self, "cc", tuple(str(address) for address in self.cc))
         object.__setattr__(self, "images", tuple(self.images))
         object.__setattr__(self, "attachments", tuple(self.attachments))
@@ -175,6 +184,11 @@ class Mail:
                 raise ValueError(
                     f"header {name!r} is set by postduif; use the Mail field instead"
                 )
+
+    @property
+    def to_addresses(self):
+        """The addressees in To, always a tuple."""
+        return self.to if isinstance(self.to, tuple) else (self.to,)
 
     def as_dict(self):
         """As JSON, e.g. for an outbox, with the images base64-encoded."""
@@ -191,6 +205,7 @@ class Mail:
             for image in self.images
         ]
         values["headers"] = dict(self.headers)
+        values["to"] = list(self.to) if isinstance(self.to, tuple) else self.to
         values["cc"] = list(self.cc)
         values["attachments"] = [
             dict(
@@ -234,7 +249,7 @@ def build_message(sender, mail, signer=None):
     so a value from a visitor cannot add headers of its own."""
     message = email.message.EmailMessage(policy=email.policy.SMTP)
     message["From"] = sender
-    message["To"] = mail.to
+    message["To"] = ", ".join(mail.to_addresses)
     if mail.cc:
         message["Cc"] = ", ".join(mail.cc)
     message["Subject"] = mail.subject

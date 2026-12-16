@@ -60,11 +60,11 @@ await mailer.send(to="ann@example.org", subject="Your invoice", text="...",
                   attachments=[invoice])
 ```
 
-More addressees go in the `Cc` header, and get the mail too:
+`to` can be a list. More addressees go in the `Cc` header, and get the mail too:
 
 ```python
-await mailer.send(to="ann@example.org", cc=["Bob <bob@example.org>"], subject="Re: ...",
-                  text="...")
+await mailer.send(to=["ann@example.org", "dave@example.org"], cc=["Bob <bob@example.org>"],
+                  subject="Re: ...", text="...")
 ```
 
 `send` takes keywords only, so the fields can come from a dict: `send(**fields)`.

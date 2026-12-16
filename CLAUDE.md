@@ -14,10 +14,10 @@ messages, log lines, README. Nothing Seecr-specific in code, examples or tests (
 
 ## State of the project
 
-- 0.5.1 is released (PyPI): `message`, `config`, `mailer`, `transports`, `pgp` and
+- 0.6.0 is released (PyPI): `message`, `config`, `mailer`, `transports`, `pgp` and
   `testing`; 0.2.0 has what moving Sponsor Mee over asked for, 0.3.0 attachments, 0.4.0
-  cc, 0.5.0 OpenPGP signing, 0.5.1 the changelog linked
-  from the README (see `CHANGELOG.md`).
+  cc, 0.5.0 OpenPGP signing, 0.5.1 the changelog linked from the README, 0.6.0 more
+  addressees in To (see `CHANGELOG.md`).
   The code comes from Sponsor Mee's `sponsormee/mail.py`; Sponsor Mee, Spring Leden, Vault and
   Guard App move over after 0.1.0, each in its own time.
 - Decided: httpx (`AsyncClient`, inside `PostalTransport`, not in the API); `send` returns a

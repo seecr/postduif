@@ -244,3 +244,13 @@ async def test_outbox_removes_old_mails(tmp_path):
     assert not any("old" in name or "no-time" in name for name in names)
     assert sum("recent" in name for name in names) == 2
     assert len(names) == 4
+
+
+async def test_postal_sends_to_everyone_in_to():
+    transport, mock = postal()
+    mail = Mail(
+        ["Ann <ann@example.org>", "bob@example.org"], "Hi", "t", cc=["eve@example.org"]
+    )
+    await deliver(transport, mail)
+    [sent] = mock.sent
+    assert sent["rcpt_to"] == ["ann@example.org", "bob@example.org", "eve@example.org"]
