@@ -152,6 +152,33 @@ def test_extra_headers():
     assert parse(build_message(SENDER, mail))["Auto-Submitted"] == "auto-generated"
 
 
+LONG_ID = "<" + "a" * 90 + "@mail.example.com>"
+
+
+def test_long_message_ids_are_not_encoded():
+    references = " ".join([LONG_ID, "<short@example.org>", "<b" + "c" * 60 + "@x.org>"])
+    mail = Mail(
+        "ann@example.org",
+        "Re: Test",
+        "text",
+        headers={"In-Reply-To": LONG_ID, "References": references},
+    )
+    raw = build_message(SENDER, mail).as_bytes()
+    assert b"=?" not in raw
+    assert f"\r\nIn-Reply-To: {LONG_ID}\r\n".encode() in raw
+    assert f"\r\nReferences: {LONG_ID}\r\n <short@example.org>\r\n <bc".encode() in raw
+    message = email.message_from_bytes(raw, policy=email.policy.default)
+    assert message["In-Reply-To"] == LONG_ID
+    assert message["References"].split() == references.split()
+
+
+def test_short_message_ids_on_one_line():
+    references = "<one@example.org> <two@example.org>"
+    mail = Mail("ann@example.org", "Re", "text", headers={"References": references})
+    raw = build_message(SENDER, mail).as_bytes()
+    assert f"\r\nReferences: {references}\r\n".encode() in raw
+
+
 @pytest.mark.parametrize(
     "name", ["To", "subject", "Message-ID", "X-Postal-Tag", "content-type"]
 )

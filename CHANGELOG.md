@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.1 (2026-12-17)
+
+> Answers to a mail with a long Message-ID thread again.
+
+### Fixed
+
+- `In-Reply-To` and `References` are folded between the ids and never encoded. The email
+  package made an id longer than a line (another mail program's long Message-ID) an encoded
+  word (`=?utf-8?q?...?=`), which mail programs do not recognise as that id, so the answer
+  showed up as a separate conversation.
+
 ## 0.6.0 (2026-12-16)
 
 > More than one addressee in To. Nothing changes for a mail to one address.

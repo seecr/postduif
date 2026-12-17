@@ -55,6 +55,41 @@ OWN_HEADERS = frozenset(
     )
 )
 
+# headers that hold message ids (<id> <id> ...): folded between the ids, never encoded
+ID_HEADERS = frozenset(("in-reply-to", "references"))
+
+
+class _Policy(email.policy.EmailPolicy):
+    """email.policy.SMTP, except for In-Reply-To and References. The email package
+    folds them as plain text: an id longer than a line (a long Message-ID of another
+    mail program) becomes an encoded word (=?utf-8?q?...?=), which mail programs do not
+    recognise as that id, so the answer is not put with the mail it answers. Here they
+    are folded between the ids only; a line may then be longer than max_line_length,
+    as RFC 5322 allows (up to 998)."""
+
+    def fold(self, name, value):
+        if name.lower() in ID_HEADERS and str(value).isascii():
+            return self._fold_ids(name, value)
+        return super().fold(name, value)
+
+    def fold_binary(self, name, value):
+        if name.lower() in ID_HEADERS and str(value).isascii():
+            return self._fold_ids(name, value).encode("ascii")
+        return super().fold_binary(name, value)
+
+    def _fold_ids(self, name, value):
+        lines = []
+        for token in str(value).split():
+            line = f"{lines[-1]} {token}" if lines else f"{name}: {token}"
+            if lines and len(line) <= self.max_line_length:
+                lines[-1] = line
+            else:
+                lines.append(f" {token}" if lines else line)
+        return self.linesep.join(lines or [f"{name}:"]) + self.linesep
+
+
+POLICY = _Policy(linesep="\r\n")
+
 
 @dataclasses.dataclass(frozen=True)
 class InlineImage:
@@ -247,7 +282,7 @@ def build_message(sender, mail, signer=None):
 
     Raises ValueError for a header that cannot be one (a line break in the subject, say),
     so a value from a visitor cannot add headers of its own."""
-    message = email.message.EmailMessage(policy=email.policy.SMTP)
+    message = email.message.EmailMessage(policy=POLICY)
     message["From"] = sender
     message["To"] = ", ".join(mail.to_addresses)
     if mail.cc:
